@@ -78,7 +78,6 @@ function candidateTextActionable(text: unknown): number {
   if (!t || t.length > 50) return 0.0;
   if (ACTIONABLE_TEXT_PATTERNS.has(t)) return 1.0;
   for (const p of ACTIONABLE_TEXT_PATTERNS) if (t.includes(p)) return 0.7;
-  if (t.split(/\s+/).some((w) => ACTIONABLE_TEXT_PATTERNS.has(w))) return 0.5;
   return 0.0;
 }
 
