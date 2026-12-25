@@ -126,6 +126,15 @@ interface ContentPage {
   content(): Promise<string>;
 }
 
+async function notifyHeal(onHeal: (event: HealEvent) => void, event: HealEvent): Promise<void> {
+  try {
+    // Keep the summary and shared test metadata isolated from callback edits.
+    await onHeal(structuredClone(event));
+  } catch {
+    /* A callback that throws or rejects must not fail the healed action. */
+  }
+}
+
 /** Wrap a Playwright Page with self-healing. Returns a proxy of the same shape. */
 export function wrapPage<T extends EvaluatablePage>(
   page: T,
@@ -144,6 +153,7 @@ export function wrapPage<T extends EvaluatablePage>(
   const record = (event: HealEvent): void => {
     healingLog.push(event);
     appendHealEvent(config.telemetry, event);
+    if (config.onHeal) void notifyHeal(config.onHeal, event);
   };
 
   // --- captureDomOnFailure ---------------------------------------------------
