@@ -127,9 +127,78 @@ function stringHealPage() {
       if (sel === '#submit') throw new Error('waiting for locator: resolved to 0 elements');
       return `ok:${sel}`;
     },
-    evaluate: async () => [cand({ element_id: 'submit-btn', tag: 'input' })],
-  } as unknown as HealablePage;
+    evaluate: (async () => [cand({ element_id: 'submit-btn', tag: 'input' })]) as HealablePage['evaluate'],
+  };
 }
+
+describe('onHeal', () => {
+  it('receives the full event once, even with file telemetry disabled', async () => {
+    const events: HealEvent[] = [];
+    const wrapped = wrapPage(
+      stringHealPage(),
+      baseCfg({ confidence: 0.001, onHeal: (event) => events.push(event) }),
+      { testInfo: fakeTestInfo() },
+    );
+
+    await wrapped.click('#existing');
+    await wrapped.click('#submit');
+    await wrapped.click('#submit'); // reuses the healed selector
+
+    expect(events).toHaveLength(1);
+    expect(events).toEqual(wrapped.getHealingSummary().heals);
+    expect(events[0].healed).toBe('#submit-btn');
+
+    // A consumer editing its copy must not change the stored event.
+    events[0].scores!.length = 0;
+    expect(wrapped.getHealingSummary().heals[0].scores).toHaveLength(1);
+  });
+
+  it('reports a locator heal once with the original and updated names', async () => {
+    const events: HealEvent[] = [];
+    const button = cand({ tag: 'button', role: 'button', acc_name: 'Save changes' });
+    const page = {
+      evaluate: (async () => [button]) as HealablePage['evaluate'],
+      getByRole: (role: string, { name }: { name: string }) => ({
+        first() { return this; },
+        async waitFor() {
+          if (role !== button.role || name !== button.acc_name) throw new Error('resolved to 0 elements');
+        },
+        async click() { return name; },
+      }),
+    };
+    const wrapped = wrapPage(page, baseCfg({ onHeal: (event) => events.push(event) }));
+
+    const save = wrapped.getByRole('button', { name: 'Save' });
+    expect(await save.click()).toBe('Save changes');
+    await save.click();
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({
+      via: 'role',
+      original: "getByRole('button', { name: 'Save' })",
+      healed: "getByRole('button', { name: 'Save changes' })",
+    });
+  });
+
+  it('does not notify when the replacement action also fails', async () => {
+    const events: HealEvent[] = [];
+    const page = {
+      ...stringHealPage(),
+      async click(selector: string) { throw new Error(`${selector} resolved to 0 elements`); },
+    };
+    const wrapped = wrapPage(page, baseCfg({ confidence: 0.001, onHeal: (event) => events.push(event) }));
+    await expect(wrapped.click('#submit')).rejects.toThrow('#submit resolved to 0 elements');
+    expect(events).toHaveLength(0);
+  });
+
+  it.each([
+    ['throws', () => { throw new Error('logger failed'); }],
+    ['rejects', async () => { throw new Error('logger failed'); }],
+  ] as const)('preserves a successful heal when the callback %s', async (_, onHeal) => {
+    const wrapped = wrapPage(stringHealPage(), baseCfg({ confidence: 0.001, onHeal }));
+    await expect(wrapped.click('#submit')).resolves.toBe('ok:#submit-btn');
+    expect(wrapped.getHealingSummary().totalHeals).toBe(1);
+  });
+});
 
 describe('HealEvent.test — populated end-to-end (P1-2)', () => {
   it('appears in getHealingSummary() AND the persisted JSONL', async () => {

@@ -206,6 +206,22 @@ const test = withSelfHealing(base, { mode: 'hybrid' });
 //   page.getHealingSummary() -> { totalHeals, cachedLocators, heals[] }
 ```
 
+To log each repair as it happens, pass `onHeal` to `withSelfHealing` or `wrapPage`.
+The callback receives a copy of the full `HealEvent` once per successful repair,
+even when file telemetry is disabled. Reusing a cached locator doesn't trigger it.
+
+```ts
+const test = withSelfHealing(base, {
+  telemetry: '',
+  onHeal: ({ testId, original, healed }) => {
+    console.log(testId, original, '->', healed);
+  },
+});
+```
+
+Actions don't wait for promises returned by the callback. Thrown errors and
+rejected promises are ignored so a logging failure can't fail the test.
+
 ### Ranking decisions: `LocatorScore`
 
 Every heal event carries an optional `scores: LocatorScore[]` — the top-N
@@ -300,6 +316,7 @@ pw-self-heal report --in .pwheal/heal-events.jsonl --json
 | `mode` | `'hybrid'` | `heuristic` \| `ml` \| `hybrid` |
 | `confidence` | mode threshold | minimum score to accept a heal |
 | `telemetry` | `.pwheal/heal-events.jsonl` | JSONL heal log (`''` to disable) |
+| `onHeal` | unset | Callback that receives each recorded [heal event](#inspecting-heals) |
 | `testIdAttribute` | `'data-testid'` | attribute used by `getByTestId` |
 | `healTimeout` | `5000` | ms to wait for the original locator before treating it as missing and healing (keeps a broken locator from stalling the full action timeout) |
 | `autoUpdateSource` | `false` | rewrite the selector in the test source on heal |

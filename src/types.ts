@@ -219,6 +219,8 @@ export interface SelfHealConfig {
   topK: number;
   maxCandidates: number;
   telemetry: string;
+  /** Called once per recorded heal, even when file telemetry is disabled. */
+  onHeal?: (event: HealEvent) => void;
   autoUpdateSource: boolean;
   sourceRoot: string;
   modelPath?: string;

@@ -8,6 +8,11 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- `onHeal` lets callers receive each successful repair in-process, even when
+  writing the JSONL log is disabled.
+
 ## [1.4.0] - 2026-11-03
 
 ### Added
