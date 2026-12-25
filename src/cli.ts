@@ -46,12 +46,35 @@ function main(): void {
   const inPath = argValue(rest, '--in') || '.pwheal/heal-events.jsonl';
 
   if (cmd !== 'report') {
-    console.log('Usage: pw-self-heal report [--in <heal-events.jsonl>] [--html [out.html]] [--json]');
+    console.log(
+      'Usage: pw-self-heal report [--in <heal-events.jsonl>] [--since <iso>] [--test <id>] [--html [out.html]] [--json]',
+    );
     process.exitCode = cmd ? 1 : 0;
     return;
   }
 
-  const events = loadEvents(inPath);
+  const sinceArg = argValue(rest, '--since');
+  const since = sinceArg === undefined ? undefined : Date.parse(sinceArg);
+  const testId = argValue(rest, '--test');
+  if (Number.isNaN(since)) {
+    console.error('--since requires a valid ISO date or timestamp.');
+    process.exitCode = 1;
+    return;
+  }
+  if (testId === '') {
+    console.error('--test requires a test ID.');
+    process.exitCode = 1;
+    return;
+  }
+
+  let events = loadEvents(inPath);
+  if (since !== undefined || testId !== undefined) {
+    events = events.filter((event) =>
+      (since === undefined || event.timestamp >= since) &&
+      (testId === undefined || event.testId === testId),
+    );
+  }
+
   const htmlArg = argValue(rest, '--html');
   if (rest.includes('--json')) {
     console.log(JSON.stringify(summarize(events), null, 2));

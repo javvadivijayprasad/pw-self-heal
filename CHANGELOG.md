@@ -8,6 +8,11 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- `pw-self-heal report` accepts `--since <iso>` and `--test <id>` to filter
+  events by time and test ID in text, JSON, and HTML reports.
+
 ## [1.4.0] - 2026-11-03
 
 ### Added
