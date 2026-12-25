@@ -293,6 +293,15 @@ For CI dashboards or scripts, `--json` prints the summary object as JSON to stdo
 pw-self-heal report --in .pwheal/heal-events.jsonl --json
 ```
 
+Use `--since` to include events at or after an ISO date or timestamp.
+Use `--test` to match the event's `testId` exactly. You can combine the
+filters in text, JSON, and HTML reports.
+
+```bash
+pw-self-heal report --since 2026-01-01 --test login
+pw-self-heal report --since 2026-01-01T12:00:00Z --json
+```
+
 ## Configuration
 
 | Option | Default | Description |
